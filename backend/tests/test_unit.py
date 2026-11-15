@@ -55,6 +55,23 @@ class TestRecipes:
             assert "Whitelist" in config_files, f"{sid} missing Whitelist config_file"
             assert config_files["Whitelist"] == "whitelist.json"
 
+    def test_komga_stack_is_local_compose_group(self):
+        stack_ids = ["komga", "suwayomi", "manga-maid"]
+        compose_files = set()
+        for sid in stack_ids:
+            recipe = recipes.SERVER_RECIPES[sid]
+            assert recipe.get("compose_file"), f"{sid} missing compose_file"
+            assert not recipe.get("remote_host"), f"{sid} must be a local stack"
+            compose_files.add(recipe["compose_file"])
+        assert len(compose_files) == 1, "komga stack recipes must share one compose file"
+        compose_file = compose_files.pop()
+        assert os.path.isfile(compose_file), f"{compose_file} missing on disk"
+        import yaml
+        with open(compose_file) as f:
+            services = yaml.safe_load(f)["services"]
+        for sid in stack_ids:
+            assert sid in services, f"{sid} is not a service in {compose_file}"
+
 
 #Backup methods
 

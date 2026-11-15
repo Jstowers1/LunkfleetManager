@@ -159,10 +159,20 @@ def _compose_group(server_ids: list, subcmd: str, label: str):
         if recipe.get("compose_file"):
             compose_file = recipe["compose_file"]
             remote_host = recipe.get("remote_host")
-    if not (compose_file and remote_host):
+    if not compose_file:
         return None
     try:
-        out = _ssh_compose(compose_file, remote_host, subcmd)
+        if remote_host:
+            out = _ssh_compose(compose_file, remote_host, subcmd)
+        else:
+            #Local compose stack, run docker compose on this host
+            proc = subprocess.run(
+                ["docker", "compose", "-f", compose_file] + subcmd.split(),
+                capture_output=True, text=True, timeout=120
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
+            out = proc.stdout.strip()
         msg = out if out else f"Compose group {label}"
         return [{"server_id": sid, "status": "success", "message": msg} for sid in server_ids]
     except Exception as e:
@@ -1132,10 +1142,21 @@ def start_server_endpoint(server_id: str, role: str = Depends(get_current_role))
     compose_file = recipe.get("compose_file")
     remote_host = recipe.get("remote_host")
 
-    #Docker compose servers on remote hosts
+    #Docker compose servers, remote via SSH or local
     if compose_file and remote_host:
         try:
             _ssh_compose(compose_file, remote_host, f"up -d {server_id}")
+            result = {"status": "success", "message": "Compose container started"}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+    elif compose_file:
+        try:
+            proc = subprocess.run(
+                ["docker", "compose", "-f", compose_file, "up", "-d", server_id],
+                capture_output=True, text=True, timeout=120
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
             result = {"status": "success", "message": "Compose container started"}
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
@@ -1181,6 +1202,17 @@ def stop_server_endpoint(server_id: str, role: str = Depends(require_admin)):
     if compose_file and remote_host:
         try:
             _ssh_compose(compose_file, remote_host, f"stop {server_id}")
+            result = {"status": "success", "message": "Compose container stopped"}
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
+    elif compose_file:
+        try:
+            proc = subprocess.run(
+                ["docker", "compose", "-f", compose_file, "stop", server_id],
+                capture_output=True, text=True, timeout=120
+            )
+            if proc.returncode != 0:
+                raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
             result = {"status": "success", "message": "Compose container stopped"}
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))

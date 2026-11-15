@@ -1288,6 +1288,42 @@ SERVER_RECIPES = {
         "env": {},
         "ram_limit": "2g",
         "description": "DeployHub RAG support bot for internship demo"
+    },
+
+    "komga": {
+        "name": "Komga (Manga Server)",
+        "game_type": "utility",
+        "image": "gotson/komga:latest",
+        "ports": {},
+        "client_port": 25600,
+        "ram_limit": "1g",
+        "group": "komga-stack",
+        "compose_file": "/home/<USER>/Documents/komga-stack/docker-compose.yml",
+        "description": "Manga server, Tachimanga reads it on port 25600"
+    },
+
+    "suwayomi": {
+        "name": "Suwayomi (Manga Sources)",
+        "game_type": "utility",
+        "image": "ghcr.io/suwayomi/suwayomi-server:latest",
+        "ports": {},
+        "client_port": 4567,
+        "ram_limit": "2g",
+        "group": "komga-stack",
+        "compose_file": "/home/<USER>/Documents/komga-stack/docker-compose.yml",
+        "description": "Mihon extension engine, browse sources on port 4567"
+    },
+
+    "manga-maid": {
+        "name": "Manga Maid (Auto Downloader)",
+        "game_type": "utility",
+        "image": "ghcr.io/pullaf/manga-maid:latest",
+        "ports": {},
+        "client_port": 4649,
+        "ram_limit": "512m",
+        "group": "komga-stack",
+        "compose_file": "/home/<USER>/Documents/komga-stack/docker-compose.yml",
+        "description": "Picks series, downloads new chapters into Komga, port 4649"
     }
 }
 
