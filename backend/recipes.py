@@ -1,5 +1,7 @@
+import base64
 import os
 import json
+import struct
 
 #CurseForge API key from env so it is never committed, required for auto curseforge modpack servers
 CF_API_KEY = os.environ.get("CF_API_KEY", "")
@@ -806,6 +808,24 @@ def delete_user_recipe(server_id):
         with open(USER_RECIPES_PATH, "w") as f:
             json.dump(user_recipes, f, indent=2)
     SERVER_RECIPES.pop(server_id, None)
+
+#Satisfactory world settings live in the map URL, the container command carries them
+#The API stores the value as base64 of int32 type 14, int32 size 4 and a whole percent
+#Percent 10 means cost 0.1, so 10x space elevator gain, percent 100 is the default
+def satisfactory_map_url(session_name, space_parts_percent):
+    """Build the container command that creates the Satisfactory world.
+    Returns None when the value is unset, the image then boots to its normal menu."""
+    try:
+        pct = int(space_parts_percent)
+    except (TypeError, ValueError):
+        return None
+    if pct <= 0:
+        return None
+    encoded = base64.b64encode(struct.pack("<iii", 14, 4, pct)).decode()
+    session = (session_name or "").strip().replace("?", "").replace("&", "") or "sftest01"
+    return (f"/Game/FactoryGame/Map/GameLevel01/Persistent_Level"
+            f"?sessionName={session}"
+            f"?gameModeSettings=FG.GameMode.SpacePartsCostMultiplier={encoded}")
 
 def create_from_template(template_key, server_id, name=None, description=""):
     """Build a recipe from a template and persist it.

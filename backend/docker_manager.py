@@ -376,7 +376,8 @@ class DockerManager:
             extra_volumes=recipe.get("extra_volumes"),
             remote_host=remote_host,
             devices=recipe.get("devices"),
-            group_add=recipe.get("group_add")
+            group_add=recipe.get("group_add"),
+            extra_args=recipe.get("extra_args"),
         )
 
     def check_for_update(self, server_id: str):

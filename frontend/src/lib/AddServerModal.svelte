@@ -42,6 +42,7 @@
   let spaceAgeDlc = $state(false);
   let factorioPlanetResources = $state({}); //space age planet resource defs
   let factorioMapOverrides = $state({});    //user edits: {planet: {resource: {freq,size,richness}}}
+  let spacePartsMultiplier = $state('');    //satisfactory space elevator cost percent, 10 means 10x gain
 
   function updateMapOverride(planet, resource, attr, value) {
     if (!factorioMapOverrides[planet]) factorioMapOverrides[planet] = {};
@@ -180,6 +181,7 @@
     enableGeyser = false;
     geyserPort = '19132';
     enableOptimization = false;
+    spacePartsMultiplier = '';
   }
 
   async function loadMcVersions() {
@@ -352,6 +354,11 @@
         enable_optimization: mcServerType === 'FABRIC' && enableOptimization || undefined,
       };
       return opts;
+    }
+    if (gt === 'satisfactory') {
+      return {
+        space_parts_multiplier: spacePartsMultiplier === '' ? undefined : parseInt(spacePartsMultiplier, 10),
+      };
     }
     return {};
   }
@@ -867,6 +874,28 @@
               {/if}
             </label>
           {/if}
+        </div>
+      {/if}
+
+      <!--Satisfactory-specific creation options-->
+      {#if mode === 'template' && selectedTemplate?.game_type === 'satisfactory'}
+        <div class="border border-gray-700 rounded-lg p-4 bg-gray-900/50 space-y-4">
+          <h3 class="text-sm font-semibold text-emerald-400 uppercase tracking-wide">Satisfactory Options</h3>
+          <div>
+            <label class="block text-xs uppercase tracking-wider text-gray-500 mb-1">Space Elevator Parts Cost</label>
+            <select bind:value={spacePartsMultiplier}
+              class="w-full bg-[#111827] border border-gray-700 rounded-lg px-4 py-2 text-gray-200 text-sm focus:outline-none focus:border-gray-500">
+              <option value="">Default (1x)</option>
+              <option value="10">10x gain (cost 0.1)</option>
+              <option value="25">4x gain (cost 0.25)</option>
+              <option value="50">2x gain (cost 0.5)</option>
+              <option value="75">1.33x gain (cost 0.75)</option>
+              <option value="200">Cost 2x</option>
+              <option value="500">Cost 5x</option>
+              <option value="1000">Cost 10x</option>
+            </select>
+            <p class="text-xs text-gray-600 mt-1">World setting, applies only to the world created with this container, it cannot be changed later</p>
+          </div>
         </div>
       {/if}
 

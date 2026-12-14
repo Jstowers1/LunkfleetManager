@@ -13,6 +13,7 @@ from recipes import (
     SERVER_RECIPES, SERVER_TEMPLATES,
     create_from_template, create_custom_recipe, delete_user_recipe,
     get_template_for_image, CF_API_KEY, save_user_recipe, save_hidden_recipes, load_hidden_recipes,
+    satisfactory_map_url,
 )
 from stats_fetcher import StatsFetcher
 import urllib.request
@@ -805,6 +806,16 @@ def create_server(payload: CreateServerPayload, role: str = Depends(require_admi
         if gops.get("enable_optimization"):
             _install_optimization_mods_sync(server_id, mc_version)
 
+    #Satisfactory world settings only exist at world creation, so the container command carries them
+    elif recipe.get("game_type") == "satisfactory":
+        sf_url = satisfactory_map_url(
+            payload.name or server_id,
+            gops.get("space_parts_multiplier"),
+        )
+        if sf_url:
+            recipe["extra_args"] = [sf_url]
+            save_user_recipe(server_id, recipe)
+
     #Bust the fleet cache so the new server shows in the sidebar immediately even without starting the container
     docker_mgr._fleet_cache = None
 
@@ -818,6 +829,7 @@ def create_server(payload: CreateServerPayload, role: str = Depends(require_admi
             container_path=recipe.get("container_path", "/data"),
             network_mode=recipe.get("network_mode", "bridge"),
             ram_limit=recipe.get("ram_limit"),
+            extra_args=recipe.get("extra_args"),
         )
         if result.get("status") == "error":
             return {"status": "warning",
@@ -1171,7 +1183,8 @@ def start_server_endpoint(server_id: str, role: str = Depends(get_current_role))
             extra_volumes=recipe.get("extra_volumes"),
             ram_limit=recipe.get("ram_limit"),
             devices=recipe.get("devices"),
-            group_add=recipe.get("group_add")
+            group_add=recipe.get("group_add"),
+            extra_args=recipe.get("extra_args"),
         )
 
     if result.get("status") == "error":
@@ -1957,6 +1970,7 @@ def start_group(server_ids: list[str], role: str = Depends(require_admin)):
             env_vars=recipe.get("env", {}),
             remote_host=rh,
             ram_limit=recipe.get("ram_limit", ""),
+            extra_args=recipe.get("extra_args"),
         )
         results.append({"server_id": sid, "status": result.get("status"), "message": result.get("message")})
     return {"results": results}
