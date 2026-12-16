@@ -1169,37 +1169,6 @@ SERVER_RECIPES = {
         }
     },
 
-    "satisfactory_01": {
-        "name": "Lunkfactory",
-        "game_type": "satisfactory",
-        "game_version": "1.1",
-        "image": "wolveix/satisfactory-server:latest",
-        "ports": {
-            "7777/udp": 7777,
-            "7777/tcp": 7777,
-            "8888/tcp": 8888
-        },
-        "client_port": 7777,
-        "container_path": "/config",
-        "command_template": "echo 'Satisfactory native RCON is not supported via CLI'",
-        "env": {
-            "MAXPLAYERS": "4",
-            "PUID": "1000",
-            "PGID": "1000",
-            "AUTOPAUSE": "true"
-        },
-        "ram_limit": "12g",
-        "description": "I got it back from them :the_happy_whale:",
-        "native_auto_save": True,
-        "native_save_path": "saved/server",
-        "native_save_ext": ".sav",
-        "config_files": {
-            "Server Settings": "Saved/Config/LinuxServer/ServerSettings.ini",
-            "Game Config": "Saved/Config/LinuxServer/Game.ini",
-            "Engine Tweaks": "Saved/Config/LinuxServer/Engine.ini"
-        }
-    },
-
     "adguardhome": {
         "name": "AdGuard Home",
         "game_type": "utility",
